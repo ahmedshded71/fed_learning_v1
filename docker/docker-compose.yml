@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  fl-server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: fl_server
+    ports:
+      - "10000:10000"
+    volumes:
+      - ../logs:/app/logs
+      - ../dataset:/app/dataset
+      - ../server/uploads:/app/server/uploads
+      - ../.env:/app/.env
+    environment:
+      - FL_SERVER_HOST=0.0.0.0
+      - FL_SERVER_PORT=10000
+    restart: unless-stopped
+  # Optional: Automated Client for Testing
+  # fl-client-1:
+  #   build: .
+  #   command: python main.py client --id client_1
+  #   volumes:
+  #     - ./dataset:/app/dataset
+  #   depends_on:
+  #     - fl-server

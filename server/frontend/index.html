@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FL System | Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="/dashboard/favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #080b12;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent-purple: #be4bdb;
+            --accent-cyan: #22d3ee;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: var(--bg-color);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(190, 75, 219, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(34, 211, 238, 0.1) 0px, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Sidebar */
+        nav {
+            width: 260px;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(45deg, var(--accent-purple), var(--accent-cyan));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .nav-item {
+            padding: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-dim);
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: var(--glass-bg);
+            color: var(--text-main);
+            border: 1px solid var(--glass-border);
+        }
+
+        .nav-item i {
+            width: 20px;
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            padding: 2rem 3rem;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .status-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            color: var(--success);
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-label {
+            color: var(--text-dim);
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Charts & Wide Cards */
+        .section-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .wide-card {
+            grid-column: span 2;
+        }
+
+        /* Config Form */
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.875rem;
+            color: var(--text-dim);
+        }
+
+        input,
+        select {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 0.75rem;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, var(--accent-purple), var(--accent-cyan));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.4);
+            transform: scale(1.02);
+        }
+
+        /* Dataset List */
+        .dataset-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            margin-bottom: 0.5rem;
+        }
+
+        .dataset-info h4 {
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .dataset-info p {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        /* Progress Ring (Animation) */
+        .loading-pulse {
+            width: 10px;
+            height: 10px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        /* Hidden Sections */
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        canvas {
+            max-height: 300px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <div class="logo">
+            <i class="fas fa-microchip"></i>
+            <span>FL System v2.1</span>
+        </div>
+        <ul class="nav-links">
+            <li class="nav-item active" onclick="showPage('dashboard')">
+                <i class="fas fa-chart-line"></i> Dashboard
+            </li>
+            <li class="nav-item" onclick="showPage('config')">
+                <i class="fas fa-cog"></i> Configuration
+            </li>
+            <li class="nav-item" onclick="showPage('datasets')">
+                <i class="fas fa-database"></i> Datasets
+            </li>
+            <li class="nav-item" onclick="showPage('server')">
+                <i class="fas fa-server"></i> Server Stats
+            </li>
+            <li class="nav-item" onclick="showPage('analysis')">
+                <i class="fas fa-microscope"></i> Analysis
+            </li>
+        </ul>
+        <div style="margin-top: auto; padding-top: 2rem;">
+            <button class="btn btn-primary" style="width: 100%;" onclick="startExperiment()">
+                <i class="fas fa-play"></i> Start Experiment
+            </button>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Dashboard Section -->
+        <div id="dashboard" class="page-section active">
+            <div class="header">
+                <div>
+                    <h1>System Dashboard</h1>
+                    <p style="color: var(--text-dim)">Real-time Federated Learning Monitoring</p>
+                </div>
+                <div class="status-badge">
+                    <div class="loading-pulse"></div>
+                    Server Online
+                </div>
+            </div>
+
+            <div class="grid" style="grid-template-columns: repeat(6, 1fr);">
+                <div class="card">
+                    <span class="stat-label">Current Round</span>
+                    <div class="stat-value" id="stat-round">0 / 0</div>
+                </div>
+                <div class="card">
+                    <span class="stat-label">Active Clients</span>
+                    <div class="stat-value" id="stat-clients">0</div>
+                </div>
+                <div class="card">
+                    <span class="stat-label">Best Accuracy</span>
+                    <div class="stat-value" id="stat-best-acc" style="color: gold">0.00%</div>
+                </div>
+                <div class="card">
+                    <span class="stat-label">Avg F1-Score</span>
+                    <div class="stat-value" id="stat-f1-avg" style="color: var(--accent-purple)">0.00%</div>
+                </div>
+                <div class="card">
+                    <span class="stat-label">Avg Recall</span>
+                    <div class="stat-value" id="stat-recall-avg" style="color: var(--success)">0.00%</div>
+                </div>
+                <div class="card">
+                    <span class="stat-label">Latest Loss</span>
+                    <div class="stat-value" id="stat-loss" style="color: var(--error)">0.0000</div>
+                </div>
+            </div>
+
+            <div class="section-row">
+                <div class="card">
+                    <h3>Core Metrics Progression</h3>
+                    <div style="margin-top: 1.5rem;">
+                        <canvas id="accuracyChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Loss Trend</h3>
+                    <div style="margin-top: 1.5rem;">
+                        <canvas id="lossChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card wide-card">
+                <h3>Latest Metrics Log</h3>
+                <div id="metrics-log" style="margin-top: 1.5rem; max-height: 200px; overflow-y: auto;">
+                    <p style="color: var(--text-dim); font-size: 0.875rem;">Waiting for training data...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configuration Section -->
+        <div id="config" class="page-section">
+            <div class="header">
+                <h1>Configuration</h1>
+                <button class="btn btn-primary" onclick="saveConfig()">Save Changes</button>
+            </div>
+
+            <div class="card" style="margin-bottom: 2rem;">
+                <h3 style="margin-bottom: 2rem;">Training Parameters</h3>
+                <div class="config-grid">
+                    <div class="form-group">
+                        <label>Number of Rounds</label>
+                        <input type="number" id="conf-rounds" placeholder="e.g. 10">
+                    </div>
+                    <div class="form-group">
+                        <label>Local Epochs</label>
+                        <input type="number" id="conf-epochs" placeholder="e.g. 5">
+                    </div>
+                    <div class="form-group">
+                        <label>Batch Size</label>
+                        <input type="number" id="conf-batch" placeholder="e.g. 16">
+                    </div>
+                    <div class="form-group">
+                        <label>Learning Rate</label>
+                        <input type="number" step="0.001" id="conf-lr" placeholder="e.g. 0.01">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom: 2rem;">Model & Strategy</h3>
+                <div class="config-grid">
+                    <div class="form-group">
+                        <label>Aggregation Strategy</label>
+                        <select id="conf-strategy">
+                            <option value="fedavg">FedAvg (Weighted Average)</option>
+                            <option value="fedprox">FedProx (Heterogeneous)</option>
+                            <option value="median">Median (Byzantine-Tolerant)</option>
+                            <option value="trimmed_mean">Trimmed Mean (Outlier-Robust)</option>
+                            <option value="krum">Krum (Selection)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Use Batch Normalization</label>
+                        <select id="conf-bn">
+                            <option value="true">Enabled</option>
+                            <option value="false">Disabled</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Dropout Rate</label>
+                        <input type="number" step="0.1" id="conf-dropout" placeholder="0.3">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Datasets Section -->
+        <div id="datasets" class="page-section">
+            <div class="header">
+                <h1>Dataset Management</h1>
+                <div style="display: flex; gap: 10px;">
+                    <input type="file" id="fileInput" style="display: none;" onchange="handleFileUpload(event)">
+                    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                        <i class="fas fa-upload"></i> Upload CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom: 1.5rem;">Local Patient Datasets</h3>
+                <div id="dataset-list">
+                    <!-- Loaded via JS -->
+                </div>
+            </div>
+
+            <div class="card"
+                style="margin-top: 2rem; border-style: dashed; border-color: var(--accent-cyan); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem;">
+                <i class="fas fa-cloud-upload-alt"
+                    style="font-size: 3rem; color: var(--accent-cyan); margin-bottom: 1rem;"></i>
+                <p>Drag and drop CSV datasets here to add them to the FL system</p>
+            </div>
+        </div>
+
+        <!-- Server Stats Section -->
+        <div id="server" class="page-section">
+            <div class="header">
+                <h1>Server System Stats</h1>
+            </div>
+            <div class="grid" id="system-stats-grid">
+                <!-- Loaded via JS -->
+            </div>
+        </div>
+
+        <!-- Analysis Section -->
+        <div id="analysis" class="page-section">
+            <div class="header">
+                <div>
+                    <h1>Academic Analysis</h1>
+                    <p style="color: var(--text-dim)">Scientific Metrics & Client Heterogeneity</p>
+                </div>
+                <button class="btn btn-primary" onclick="downloadReport()"
+                    style="background: var(--glass-bg); border: 1px solid var(--glass-border)">
+                    <i class="fas fa-file-export"></i> Export Report
+                </button>
+            </div>
+
+            <div class="grid">
+                <div class="card" style="grid-column: span 2;">
+                    <h3>F1-Score Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="f1Chart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <span class="stat-label">System Heterogeneity</span>
+                    <div class="stat-value" id="stat-heterogeneity">0.000</div>
+                    <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 0.5rem;">Standard deviation of
+                        client accuracies</p>
+                </div>
+            </div>
+
+            <div class="grid" style="margin-top: 2rem;">
+                <div class="card" style="grid-column: span 2;">
+                    <h3>Global Model Confusion Matrix</h3>
+                    <div id="confusion-matrix-container"
+                        style="display: flex; justify-content: center; align-items: center; min-height: 250px; margin-top: 1rem;">
+                        <!-- Heatmap rendered via JS -->
+                        <div style="color: var(--text-dim)">No evaluation data yet. Start an experiment to see the
+                            heatmap.</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Scientific Stats</h3>
+                    <div id="scientific-stats" style="margin-top: 1rem;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="color: var(--text-dim)">ROC-AUC (Global):</span>
+                            <span id="stat-auc-global">0.0000</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="color: var(--text-dim)">Avg Precision:</span>
+                            <span id="stat-precision-avg">0.00%</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-dim)">Participation Rate:</span>
+                            <span id="stat-participation">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 2rem;">
+                <h3>Model Comparison Sheet (Global vs Clients)</h3>
+                <div style="overflow-x: auto; margin-top: 1rem;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--glass-border); color: var(--text-dim)">
+                                <th style="padding: 1rem;">Entity</th>
+                                <th>Accuracy</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1-Score</th>
+                                <th>ROC-AUC</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparison-table-body">
+                            <!-- Loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // API Base Detection (Handles file:// vs http://)
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:10000' : '';
+
+        // Charts Initialization
+        const accCtx = document.getElementById('accuracyChart').getContext('2d');
+        const lossCtx = document.getElementById('lossChart').getContext('2d');
+
+        const chartOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+            },
+            plugins: { legend: { display: false } }
+        };
+
+        const accuracyChart = new Chart(accCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    { label: 'Accuracy', data: [], borderColor: '#be4bdb', tension: 0.4, borderWidth: 2 },
+                    { label: 'F1-Score', data: [], borderColor: '#22d3ee', tension: 0.4, borderWidth: 2, borderDash: [5, 5] },
+                    { label: 'Recall', data: [], borderColor: '#10b981', tension: 0.4, borderWidth: 2, borderDash: [2, 2] }
+                ]
+            },
+            options: {
+                ...chartOptions,
+                plugins: { legend: { display: true, position: 'top', labels: { color: '#94a3b8', boxWidth: 10 } } }
+            }
+        });
+
+        const lossChart = new Chart(lossCtx, {
+            type: 'line',
+            data: { labels: [], datasets: [{ data: [], borderColor: '#22d3ee', tension: 0.4 }] },
+            options: chartOptions
+        });
+
+        const f1Chart = new Chart(document.getElementById('f1Chart').getContext('2d'), {
+            type: 'bar',
+            data: { labels: [], datasets: [{ data: [], backgroundColor: 'rgba(190, 75, 219, 0.4)', borderColor: '#be4bdb', borderWidth: 1 }] },
+            options: chartOptions
+        });
+
+        // Navigation Logic
+        function showPage(pageId) {
+            document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+            document.getElementById(pageId).classList.add('active');
+
+            // Fix: Find the nav-item based on the pageId
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(n => {
+                if (n.getAttribute('onclick').includes(pageId)) n.classList.add('active');
+            });
+
+            if (pageId === 'config') fetchConfig();
+            if (pageId === 'datasets') fetchDatasets();
+            if (pageId === 'server') fetchServerStats();
+            if (pageId === 'analysis') fetchAnalysis();
+        }
+
+        // API Calls
+        async function fetchConfig() {
+            try {
+                const response = await fetch(`${API_BASE}/api/config`);
+                const data = await response.json();
+
+                document.getElementById('conf-rounds').value = data.training.num_rounds;
+                document.getElementById('conf-epochs').value = data.training.epochs;
+                document.getElementById('conf-batch').value = data.training.batch_size;
+                document.getElementById('conf-lr').value = data.training.learning_rate;
+                document.getElementById('conf-strategy').value = data.aggregation.aggregation_strategy;
+                document.getElementById('conf-bn').value = data.model.use_batch_norm.toString();
+                document.getElementById('conf-dropout').value = data.model.dropout_rate;
+            } catch (err) {
+                console.error("Failed to fetch config", err);
+            }
+        }
+
+        async function saveConfig() {
+            const updates = {
+                "num_rounds": parseInt(document.getElementById('conf-rounds').value),
+                "epochs": parseInt(document.getElementById('conf-epochs').value),
+                "batch_size": parseInt(document.getElementById('conf-batch').value),
+                "learning_rate": parseFloat(document.getElementById('conf-lr').value),
+                "aggregation_strategy": document.getElementById('conf-strategy').value,
+                "use_batch_norm": document.getElementById('conf-bn').value === 'true',
+                "dropout_rate": parseFloat(document.getElementById('conf-dropout').value)
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/api/config`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+                const result = await res.json();
+                alert(result.message);
+            } catch (err) {
+                alert("Failed to save config");
+            }
+        }
+
+        async function fetchDatasets() {
+            const response = await fetch(`${API_BASE}/api/datasets`);
+            const datasets = await response.json();
+            const list = document.getElementById('dataset-list');
+            list.innerHTML = datasets.map(d => `
+                <div class="dataset-item">
+                    <div class="dataset-info">
+                        <h4>${d.name}</h4>
+                        <p>${d.samples} samples • ${d.features} features</p>
+                    </div>
+                    <i class="fas fa-check-circle" style="color: var(--success)"></i>
+                </div>
+            `).join('') || '<p style="color:var(--text-dim)">No datasets found.</p>';
+        }
+
+        async function downloadReport() {
+            try {
+                const res = await fetch(`${API_BASE}/api/export/csv`);
+                if (res.status === 200) {
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `FL_Research_Report_${new Date().toISOString().split('T')[0]}.csv`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                } else {
+                    alert("Report not ready yet. Run some rounds first.");
+                }
+            } catch (err) {
+                alert("Export failed");
+            }
+        }
+
+        async function handleFileUpload(e) {
+            const file = e.target.files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch(`${API_BASE}/api/datasets/upload`, { method: 'POST', body: formData });
+                const result = await res.json();
+                alert(result.message);
+                fetchDatasets();
+            } catch (err) {
+                alert("Upload failed");
+            }
+        }
+
+        async function updateStats() {
+            try {
+                const res = await fetch(`${API_BASE}/stats`);
+                const stats = await res.json();
+
+                document.getElementById('stat-best-acc').innerText = stats.best_accuracy
+                    ? `${(stats.best_accuracy * 100).toFixed(2)}%`
+                    : '0.00%';
+
+                document.getElementById('stat-round').innerText = `${stats.current_round} / ${stats.model_info.rounds_completed || '?'}`;
+                document.getElementById('stat-clients').innerText = stats.active_clients;
+
+                const metricsRes = await fetch(`${API_BASE}/metrics`);
+                const metrics = await metricsRes.json();
+
+                if (metrics.statistics || metrics.global_metrics) {
+                    // Update latest values from global history if available, else from statistics
+                    const latestGlobal = metrics.global_metrics && metrics.global_metrics.length > 0
+                        ? metrics.global_metrics[metrics.global_metrics.length - 1]
+                        : null;
+
+                    if (latestGlobal) {
+                        document.getElementById('stat-f1-avg').innerText = `${(latestGlobal.f1_score * 100).toFixed(2)}%`;
+                        document.getElementById('stat-recall-avg').innerText = `${(latestGlobal.recall * 100).toFixed(2)}%`;
+                        document.getElementById('stat-loss').innerText = latestGlobal.loss.toFixed(4);
+                    } else if (metrics.statistics) {
+                        document.getElementById('stat-f1-avg').innerText = `${(metrics.statistics.avg_f1 * 100).toFixed(2)}%`;
+                        document.getElementById('stat-recall-avg').innerText = `${(metrics.statistics.avg_recall * 100).toFixed(2)}%`;
+                        document.getElementById('stat-loss').innerText = metrics.statistics.latest_loss.toFixed(4);
+                    }
+
+                    // Update Charts from Global Aggregated Perspective
+                    const globalHist = metrics.global_metrics || [];
+                    const labels = globalHist.map(m => `R${m.round}`);
+                    const accuracies = globalHist.map(m => m.accuracy);
+                    const f1s = globalHist.map(m => m.f1_score || 0);
+                    const recalls = globalHist.map(m => m.recall || 0);
+                    const losses = globalHist.map(m => m.loss || 0);
+
+                    accuracyChart.data.labels = labels;
+                    accuracyChart.data.datasets[0].data = accuracies;
+                    accuracyChart.data.datasets[1].data = f1s;
+                    accuracyChart.data.datasets[2].data = recalls;
+                    accuracyChart.update();
+
+                    lossChart.data.labels = labels;
+                    lossChart.data.datasets[0].data = losses;
+                    lossChart.update();
+                }
+
+                // Unified interleave log (Clients + Global Aggregated)
+                const log = document.getElementById('metrics-log');
+
+                // Combine and sort by round and then by type (client first then global)
+                const allData = [
+                    ...metrics.metrics.map(m => ({ ...m, type: 'client' })),
+                    ...metrics.global_metrics.map(m => ({ ...m, type: 'global', client_id: 'AGGREGATED' }))
+                ];
+
+                // Sort by round desc, then global last within round
+                allData.sort((a, b) => {
+                    if (b.round !== a.round) return b.round - a.round;
+                    return a.type === 'global' ? -1 : 1; // Global at top of its round
+                });
+
+                log.innerHTML = allData.map(m => {
+                    const isGlobal = m.type === 'global';
+                    const bg = isGlobal ? 'rgba(255, 215, 0, 0.1)' : 'rgba(255,255,255,0.02)';
+                    const border = isGlobal ? '1px solid gold' : '1px solid rgba(255,255,255,0.05)';
+                    const title = isGlobal ? '🏆 GLOBAL AGGREGATED MODEL' : `Client ${m.client_id}`;
+                    const titleColor = isGlobal ? 'gold' : 'var(--accent-cyan)';
+
+                    return `
+                        <div style="font-size: 0.8rem; margin-bottom:0.5rem; padding: 0.75rem; background: ${bg}; border-radius: 8px; border: ${border}">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                                <strong style="color: ${titleColor}">${title}</strong>
+                                <span style="color: var(--text-dim)">Round ${m.round}</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+                                <span>Acc: <span style="color: var(--success)">${(m.accuracy * 100).toFixed(2)}%</span></span>
+                                <span>F1: <span style="color: var(--accent-purple)">${((m.f1_score || 0) * 100).toFixed(2)}%</span></span>
+                                <span>Recall: <span style="color: var(--accent-cyan)">${((m.recall || 0) * 100).toFixed(2)}%</span></span>
+                                <span>Prec: <span style="color: var(--text-main)">${((m.precision || 0) * 100).toFixed(2)}%</span></span>
+                                <span style="grid-column: span 2;">Loss: <span style="color: var(--error)">${m.loss.toFixed(4)}</span></span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // If on Analysis page, fetch analysis too
+                if (document.getElementById('analysis').classList.contains('active')) {
+                    fetchAnalysis();
+                }
+            } catch (err) { }
+        }
+
+        async function fetchServerStats() {
+            const res = await fetch(`${API_BASE}/stats`);
+            const stats = await res.json();
+            const grid = document.getElementById('system-stats-grid');
+
+            const items = {
+                "Input Dim": stats.model_info.input_dim,
+                "Outcomes": stats.model_info.output_dim,
+                "Total Params": stats.model_info.total_parameters.toLocaleString(),
+                "Uptime": `${Math.floor(stats.uptime_seconds / 60)} min`,
+                "Strategy": stats.model_info.aggregation_strategy || 'None',
+                "Last Aggregation": stats.model_info.last_aggregation ? new Date(stats.model_info.last_aggregation).toLocaleTimeString() : 'Never'
+            };
+
+            grid.innerHTML = Object.entries(items).map(([k, v]) => `
+                <div class="card">
+                    <span class="stat-label">${k}</span>
+                    <div class="stat-value" style="font-size: 1.1rem">${v}</div>
+                </div>
+            `).join('');
+        }
+
+        async function fetchAnalysis() {
+            try {
+                const res = await fetch(`${API_BASE}/api/analysis`);
+                const data = await res.json();
+
+                if (data.summary) {
+                    // Update Heterogeneity
+                    document.getElementById('stat-heterogeneity').innerText =
+                        data.latest_round_analysis.heterogeneity_score.toFixed(4);
+
+                    // Update scientific stats
+                    if (data.global_model_evaluation) {
+                        const eval = data.global_model_evaluation;
+                        document.getElementById('stat-auc-global').innerText = (eval.roc_auc || 0).toFixed(4);
+
+                        // Calculate avg participation
+                        const avgPart = data.summary.reduce((acc, s) => acc + s.participation, 0) / data.summary.length;
+                        document.getElementById('stat-participation').innerText = `${((avgPart / 3) * 100).toFixed(0)}%`;
+
+                        // Render Heatmap
+                        renderConfusionMatrix(eval.confusion_matrix);
+                    }
+
+                    // Update F1 Chart
+                    f1Chart.data.labels = data.summary.map(s => `Round ${s.round}`);
+                    f1Chart.data.datasets[0].data = data.summary.map(s => s.avg_f1);
+                    f1Chart.update();
+
+                    // Update Comparison Table
+                    const table = document.getElementById('comparison-table-body');
+                    let html = '';
+
+                    // First row: Global Model
+                    if (data.global_model_evaluation) {
+                        const g = data.global_model_evaluation;
+                        html += `
+                            <tr style="background: rgba(190, 75, 219, 0.1); border-bottom: 2px solid var(--accent-purple)">
+                                <td style="padding: 1rem; font-weight: bold; color: var(--accent-purple)">GLOBAL MODEL</td>
+                                <td style="font-weight: bold;">${(g.accuracy * 100).toFixed(2)}%</td>
+                                <td>${(g.precision * 100).toFixed(2)}%</td>
+                                <td>${(g.recall * 100).toFixed(2)}%</td>
+                                <td>${(g.f1_score * 100).toFixed(2)}%</td>
+                                <td>${(g.roc_auc || 0).toFixed(4)}</td>
+                            </tr>
+                        `;
+                    }
+
+                    // Client rows
+                    html += data.latest_round_analysis.clients.map(c => `
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05)">
+                            <td style="padding: 1rem;">${c.client_id} (Local)</td>
+                            <td>${(c.accuracy * 100).toFixed(2)}%</td>
+                            <td>${((c.precision || 0) * 100).toFixed(2)}%</td>
+                            <td>${((c.recall || 0) * 100).toFixed(2)}%</td>
+                            <td>${((c.f1_score || 0) * 100).toFixed(2)}%</td>
+                            <td>${((c.roc_auc || 0)).toFixed(4)}</td>
+                        </tr>
+                    `).join('');
+
+                    table.innerHTML = html;
+                }
+            } catch (err) {
+                console.error("Failed to fetch analysis", err);
+            }
+        }
+
+        function renderConfusionMatrix(matrix) {
+            const container = document.getElementById('confusion-matrix-container');
+            if (!matrix || matrix.length === 0) return;
+
+            const labels = ["Negative", "Positive"]; // Assuming binary for now
+            let html = '<table style="border-collapse: collapse; text-align: center;">';
+
+            // Header
+            html += '<tr><td></td>' + labels.map(l => `<td style="padding: 5px; font-size: 0.7rem; color: var(--text-dim)">Pred: ${l}</td>`).join('') + '</tr>';
+
+            for (let i = 0; i < matrix.length; i++) {
+                html += `<tr><td style="padding: 5px; font-size: 0.7rem; color: var(--text-dim)">True: ${labels[i] || i}</td>`;
+                const rowSum = matrix[i].reduce((a, b) => a + b, 0);
+                for (let j = 0; j < matrix[i].length; j++) {
+                    const val = matrix[i][j];
+                    const alpha = rowSum > 0 ? (val / rowSum) : 0;
+                    const bg = i === j ? `rgba(16, 185, 129, ${0.2 + alpha * 0.8})` : `rgba(239, 68, 68, ${0.1 + alpha * 0.9})`;
+                    html += `<td style="padding: 20px; background: ${bg}; border: 1px solid var(--glass-border); border-radius: 4px; font-weight: bold; width: 80px;">${val}</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        async function startExperiment() {
+            if (!confirm("Start a new Federated Learning experiment with current settings?")) return;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/experiment/run`, { method: 'POST' });
+                const result = await res.json();
+
+                if (res.ok) {
+                    alert(result.message);
+                    showPage('dashboard');
+                } else {
+                    alert("Error: " + (result.detail || "Could not start experiment"));
+                }
+            } catch (err) {
+                alert("Network Error: Failed to start experiment");
+            }
+        }
+
+        function toggleScreenshotMode() {
+            const body = document.body;
+            const sidebar = document.querySelector('nav');
+            const main = document.querySelector('main');
+
+            if (sidebar.style.display === 'none') {
+                sidebar.style.display = 'flex';
+                main.style.marginLeft = '280px';
+                body.style.background = 'var(--bg-deep)';
+            } else {
+                sidebar.style.display = 'none';
+                main.style.marginLeft = '0';
+                body.style.background = '#0a0d14'; // Solid dark for better paper contrast
+            }
+        }
+
+        // Keyboard shortcut: Press 'S' for snapshot mode
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 's' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+                toggleScreenshotMode();
+            }
+        });
+
+        // Polling
+        setInterval(updateStats, 3000);
+        updateStats();
+
+    </script>
+</body>
+
+</html>
